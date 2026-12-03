@@ -1,0 +1,360 @@
+---
+import {
+  CITIES,
+  HABIT_LABEL,
+  type MartRow,
+  OPEN_METEO_URL,
+  toRows,
+  transform,
+  validate,
+} from '../data/crystal'
+import {
+  allPrintIds,
+  credits,
+  intro,
+  person,
+  runs,
+  services,
+  stack,
+  stages,
+  works,
+} from '../data/portfolio'
+import '../styles/portfolio.css'
+import crystalSrc from '../data/crystal.ts?raw'
+
+// Build-time snapshot of the in-page pipeline. The page refreshes it live in the browser;
+// this copy is what visitors without JavaScript (and crawlers) see.
+let snapshot: MartRow[] = []
+try {
+  const res = await fetch(OPEN_METEO_URL, { signal: AbortSignal.timeout(8000) })
+  if (res.ok) snapshot = transform(validate(toRows(await res.json())).valid)
+} catch {
+  snapshot = []
+}
+const snapTime = snapshot[0]?.time ?? ''
+const fmt = (v: number | null, unit = '') => (v === null ? '—' : `${v.toFixed(1).replace('-', '−')}${unit}`)
+const defaultCity = snapshot.find(r => r.city === 'sapporo') ?? snapshot[0]
+const markedHabit = defaultCity?.habit
+
+const sq = (id: string) => `/portfolio/flakes/sq/${id}.webp`
+const print = (id: string) => `/portfolio/flakes/print/${id}.webp`
+const printS = (id: string) => `/portfolio/flakes/print-s/${id}.webp`
+const enlarged = 'DP351918'
+const marquee = [...allPrintIds.slice(0, 14)]
+const ratios = ['r34', 'r11', 'r32']
+const classifySrc = (crystalSrc.match(/export function classify[\s\S]*?\n}\n/)?.[0] ?? '').trim()
+
+const title = 'fastsnowy · データエンジニア'
+const description =
+  'データパイプラインと分析基盤をつくるデータエンジニア fastsnowy のポートフォリオ。ページを開くたびに小さなパイプラインが動き、6都市の上空の雪の結晶を推定します。'
+const canonical = new URL('/', Astro.site)
+---
+
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={new URL('/portfolio/og.jpg', Astro.site)} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#dedad3" />
+    <link rel="icon" href="/favicon/favicon-light-32.png" sizes="32x32" />
+    <link rel="apple-touch-icon" href="/favicon/favicon-light-180.png" />
+    <link rel="alternate" type="application/rss+xml" title="fastsnowy.work" href="/rss.xml" />
+    <link rel="preconnect" href="https://api.fontshare.com" />
+    <link rel="preconnect" href="https://cdn.fontshare.com" crossorigin />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://api.fontshare.com/v2/css?f[]=switzer@400,500&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500&display=swap" rel="stylesheet" />
+    <link rel="preconnect" href="https://api.open-meteo.com" crossorigin />
+    <script is:inline>document.documentElement.classList.add('js')</script>
+  </head>
+  <body class="pf" data-no-swup>
+    <a class="skip" href="#main">本文へ移動</a>
+
+    <header class="hero" id="top">
+      <div class="band">
+        <div class="band-who">
+          <p class="b-name">{person.name}</p>
+          <p>{person.role}</p>
+        </div>
+        <ul class="band-list" aria-label="できること">
+          {services.map(s => <li>{s}</li>)}
+        </ul>
+        <nav class="band-nav" aria-label="ページ内">
+          <ul>
+            <li><a href="#work">つくったもの</a></li>
+            <li><a href="#pipeline">パイプライン</a></li>
+            <li><a href="#stack">道具</a></li>
+            <li><a href="/blog/">ブログ</a></li>
+          </ul>
+        </nav>
+        <div class="band-act">
+          <a href={person.links.github} rel="noopener">GitHub</a>
+          <a class="act" href="#contact">連絡する</a>
+        </div>
+      </div>
+
+      <div class="nameline">
+        <h1 class="display">{person.name}</h1>
+        <p class="inspect" id="inspect" aria-live="polite">
+          <span class="i-title" id="inspect-title">Wilson A. Bentley の雪の結晶 · 41枚</span>
+          <span class="i-text" id="inspect-text">
+            1890年代の顕微鏡写真を、結晶の形ごとに並べています。写真に触れると、その形が育つ条件が出ます。
+          </span>
+        </p>
+      </div>
+
+      <div class="sheet" id="sheet" aria-label="雪の結晶のシート">
+        {runs.map((run, ri) => (
+          <div class="run" data-run={run.habit} data-label={HABIT_LABEL[run.habit]} data-range={run.range} data-count={run.ids.length}>
+            <p class="run-card">
+              <span class="run-name">{HABIT_LABEL[run.habit]}</span>
+              <span class="run-count">{run.ids.length}枚</span>
+              <span class="run-mark" data-mark={run.habit} hidden={markedHabit !== run.habit}>
+                {defaultCity ? `いま${defaultCity.name}の上空` : ''}
+              </span>
+            </p>
+            <div class="frames">
+              {run.ids.map(id => (
+                <figure class:list={['frame', { big: id === enlarged }]} data-id={id} tabindex="0">
+                  <img src={id === enlarged ? `/portfolio/flakes/sq/${id}-l.webp` : sq(id)} width={id === enlarged ? 512 : 256} height={id === enlarged ? 512 : 256} alt={`${HABIT_LABEL[run.habit]}の雪の結晶（Bentley, ${id}）`} decoding="async" loading={ri >= 2 ? 'lazy' : null} fetchpriority={id === enlarged ? "high" : null} />
+                </figure>
+              ))}
+            </div>
+          </div>
+        ))}
+      </div>
+    </header>
+
+    <main id="main">
+      <section class="intro" aria-label="自己紹介">
+        <p class="lead" data-rise>{intro.lead}</p>
+        <div class="cols">
+          {intro.columns.map(c => (
+            <p data-rise><strong>{c.runIn}</strong> {c.text}</p>
+          ))}
+        </div>
+      </section>
+
+      <section class="pipe" id="pipeline" aria-labelledby="pipe-h">
+        <div class="pipe-top">
+          <h2 id="pipe-h" class="head" data-rise>このページのパイプライン</h2>
+        </div>
+        <div class="pipe-controls" data-rise>
+          <p class="pipe-note" id="pipe-status">
+            {snapTime
+              ? `ビルド時（${snapTime.replace('T', ' ')} JST）の実行結果を表示しています。`
+              : 'ビルド時にデータを取得できませんでした。'}
+          </p>
+          <div class="cities" role="radiogroup" aria-label="都市">
+            {CITIES.map(c => (
+              <button type="button" role="radio" class="city" data-city={c.id} aria-checked={c.id === (defaultCity?.city ?? 'sapporo') ? 'true' : 'false'}>{c.name}</button>
+            ))}
+          </div>
+          <button type="button" class="run-btn" id="run-btn">もう一度実行する</button>
+        </div>
+        <div class="progress" role="progressbar" aria-label="パイプラインの進み具合" aria-valuemin="0" aria-valuemax="6" aria-valuenow="6" id="progress"><span id="progress-fill"></span></div>
+        <ol class="row" id="row" aria-label="工程">
+          {stages.map(s => (
+            <li class="stage" data-stage={s.id}>
+              <h3 class="stage-cap">{s.caption}</h3>
+              <p class="stage-text">{s.text}</p>
+              <p class="stage-out" data-out={s.id}>
+                {s.id === 'extract' && (snapshot.length ? `GET 1回 · ${snapshot.length}地点` : '未取得')}
+                {s.id === 'validate' && (snapshot.length ? `${snapshot.length * 4}件のチェック · すべて合格` : '—')}
+                {s.id === 'transform' && defaultCity && `${defaultCity.name} ${fmt(defaultCity.t850, '°C')} / ${defaultCity.rh850}% → ${HABIT_LABEL[defaultCity.habit]}`}
+                {s.id === 'load' && (snapshot.length ? `raw ${snapshot.length} · staging ${snapshot.length} · mart ${snapshot.length} 行` : '—')}
+                {s.id === 'fresh' && (snapTime ? `データの時刻 ${snapTime.slice(11)} JST` : '—')}
+                {s.id === 'serve' && (snapshot.length ? `mart.crystal_now に ${snapshot.length} 行` : '—')}
+              </p>
+              <div class="stage-gap" style={`--gap:${s.gap}px`}></div>
+              {s.photo === 'video' ? (
+                <div class="stage-photo">
+                  <video class="loop" autoplay muted loop playsinline preload="metadata" poster="/portfolio/media/snowfall-45-poster.jpg" width="320" height="400" aria-label="雪が降る様子の動画（音声なし）">
+                    <source src="/portfolio/media/snowfall-45.mp4" type="video/mp4" />
+                  </video>
+                </div>
+              ) : (
+                <div class="stage-photo">
+                  <img
+                    src={printS(s.id === 'serve' && defaultCity && defaultCity.habit !== 'none' ? (runs.find(r => r.habit === defaultCity.habit)?.ids[0] ?? s.photo) : s.photo)}
+                    width="480" height="360" loading="lazy" decoding="async"
+                    alt="Wilson A. Bentley による雪の結晶のプリント"
+                    data-serve-photo={s.id === 'serve' ? '' : null}
+                  />
+                </div>
+              )}
+            </li>
+          ))}
+        </ol>
+
+        <div class="pipe-foot">
+        <div class="mart" data-rise>
+          <table>
+            <caption>mart.crystal_now: 上空約1500m（850hPa）の気温と湿度から推定した、いま育っている結晶の形</caption>
+            <thead>
+              <tr>
+                <th scope="col">都市</th>
+                <th scope="col">地上の気温</th>
+                <th scope="col">降雪（cm/時）</th>
+                <th scope="col">上空の気温</th>
+                <th scope="col">上空の湿度</th>
+                <th scope="col">結晶の形</th>
+              </tr>
+            </thead>
+            <tbody id="mart-body">
+              {snapshot.map(r => (
+                <tr data-city={r.city} class:list={{ on: r.city === defaultCity?.city }}>
+                  <th scope="row">{r.name}</th>
+                  <td>{fmt(r.t2m, '°C')}</td>
+                  <td>{r.snowfall === null ? '—' : r.snowfall.toFixed(2)}</td>
+                  <td>{fmt(r.t850, '°C')}</td>
+                  <td>{r.rh850 ?? '—'}%</td>
+                  <td>{HABIT_LABEL[r.habit]}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <p class="mart-note">推定は中谷ダイヤグラムにもとづく目安です。データ: Open-Meteo.com（CC BY 4.0）</p>
+        </div>
+        <figure class="code" data-rise>
+          <figcaption>「整える」工程で動いているコード（src/data/crystal.ts）</figcaption>
+          <pre><code>{classifySrc}</code></pre>
+        </figure>
+        </div>
+      </section>
+
+      <section class="work" id="work" aria-labelledby="work-h">
+        <div class="ledger">
+          <h2 id="work-h" class="head" data-rise>つくったもの</h2>
+          <ul class="ledger-rows" id="ledger">
+            {works.map((w, i) => {
+              const Row = w.href ? 'a' : 'div'
+              return (
+              <li data-rise>
+                <Row class="lrow" href={w.href} data-img={w.image} data-alt={w.alt} target={w.href && w.external ? '_blank' : null} rel={w.href && w.external ? 'noopener' : null} tabindex={w.href ? null : 0}>
+                  {i < 3 && <img class="lrow-img" src={w.image} alt={w.alt} width="960" height="600" loading="lazy" decoding="async" />}
+                  <span class="l-name">{w.name}</span>
+                  <span class="l-kind">{w.kind}</span>
+                  <span class="l-where">{w.where}</span>
+                  <span class="l-note">{w.note}</span>
+                </Row>
+              </li>
+              )
+            })}
+          </ul>
+          <figure class="preview show" id="preview" aria-hidden="true">
+            <img id="preview-img" src={works[0].image} alt="" width="960" height="720" decoding="async" />
+          </figure>
+        </div>
+      </section>
+
+      <section class="source" aria-labelledby="src-h">
+        <h2 id="src-h" class="src-title" data-rise>元データ · メトロポリタン美術館のプリント {allPrintIds.length}枚</h2>
+        <div class="strip" id="strip">
+          <div class="strip-track" id="strip-track">
+            {allPrintIds.slice(0, 18).map(id => (
+              <figure class="sframe">
+                <img src={printS(id)} width="480" height="360" loading="lazy" decoding="async" alt={`Bentley による雪の結晶のプリント（${id}）`} />
+              </figure>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section class="stack" id="stack" aria-labelledby="stack-h">
+        <figure class="specimen" aria-hidden="true">
+          <img id="specimen-img" src={print(stack[0].items[0].flake)} width="960" height="720" alt="" loading="lazy" decoding="async" />
+        </figure>
+        <div class="stack-col">
+          <h2 id="stack-h" class="head" data-rise>使っている道具</h2>
+          {stack.map(g => (
+            <div class="sgroup" data-rise>
+              <p class="sgroup-name">{g.group}</p>
+              <ul>
+                {g.items.map(it => (
+                  <li class="srow" data-flake={it.flake} tabindex="0">
+                    <img src={`/portfolio/flakes/dot/${it.flake}.webp`} width="48" height="48" alt="" loading="lazy" decoding="async" />
+                    <span class="s-name">{it.name}</span>
+                    <span class="s-note">{it.note}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <section class="contact" id="contact" aria-labelledby="contact-h">
+        <div class="marquee" aria-hidden="true">
+          <div class="mq-track">
+            {[...marquee, ...marquee].map((id, i) => (
+              <img class={ratios[i % 3]} src={printS(id)} width="480" height="360" alt="" loading="lazy" decoding="async" />
+            ))}
+          </div>
+        </div>
+        <div class="contact-head" data-rise>
+          <img class="avatar" src="/portfolio/avatar.webp" width="240" height="240" alt="fastsnowy のアイコン" loading="lazy" />
+          <h2 id="contact-h" class="c-head">連絡はこちらから</h2>
+        </div>
+        <div class="cells" data-rise>
+          <a class="cell" href={person.links.github} target="_blank" rel="noopener">GitHub</a>
+          <a class="cell" href={person.links.zenn} target="_blank" rel="noopener">Zenn</a>
+          <a class="cell cell-go" href={person.links.x} target="_blank" rel="noopener">X で連絡する</a>
+        </div>
+        <div class="cells-note">
+          <p>コードと活動の記録</p>
+          <p>技術記事</p>
+          <p>メッセージはこちらへ</p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="foot">
+      <div class="tile t-state">
+        <p class="t-big">データを、決まった時刻に、正しい形で届けます。</p>
+        <div class="t-legal">
+          <p>{credits.prints}</p>
+          <p>{credits.video}</p>
+          <p>{credits.weather} {credits.avatar}</p>
+          <p>© {new Date().getFullYear()} fastsnowy</p>
+        </div>
+      </div>
+      <nav class="tile t-nav" aria-label="サイト">
+        <ul>
+          <li><a href="/blog/">ブログ</a></li>
+          <li><a href="/archive/">アーカイブ</a></li>
+          <li><a href="/about/">About</a></li>
+          <li><a href="/rss.xml">RSS</a></li>
+        </ul>
+      </nav>
+      <div class="tile t-time">
+        <p>日本 · JST</p>
+        <p class="t-clock" id="clock">UTC+9</p>
+      </div>
+      <div class="tile t-mail">
+        <p>コード</p>
+        <a class="t-link" href={person.links.github} target="_blank" rel="noopener">github.com/fastsnowy</a>
+      </div>
+      <div class="tile t-word" aria-hidden="true"><span>{person.name}</span></div>
+      <a class="tile t-go" href="/blog/">
+        <span>ブログを読む</span>
+        <svg viewBox="0 0 64 64" aria-hidden="true"><path d="M14 50L50 14M22 14h28v28" /></svg>
+      </a>
+    </footer>
+
+    <script>
+      import { initPortfolio } from '../scripts/portfolio'
+      initPortfolio()
+    </script>
+  </body>
+</html>

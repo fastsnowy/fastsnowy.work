@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 720" font-family="Switzer, 'Noto Sans JP', system-ui, sans-serif">
+  <title>Dagster と dbt を Cloud Run Jobs で動かす構成図</title>
+  <rect width="960" height="720" fill="#0a0a0a"/>
+  <g fill="#dedad3" font-size="22" font-weight="500">
+    <rect x="48" y="64" width="248" height="120" fill="#1d1c1a"/>
+    <text x="72" y="112">Dagster</text>
+    <text x="72" y="146" font-size="17" font-weight="400" fill="#a9a49b">Webserver / Daemon</text>
+
+    <rect x="48" y="232" width="248" height="96" fill="#1d1c1a"/>
+    <text x="72" y="276">Cloud SQL</text>
+    <text x="72" y="306" font-size="17" font-weight="400" fill="#a9a49b">実行履歴</text>
+
+    <rect x="356" y="64" width="248" height="72" fill="#1d5f70"/>
+    <text x="380" y="108" fill="#fff">dbt customers</text>
+    <rect x="356" y="152" width="248" height="72" fill="#1d5f70"/>
+    <text x="380" y="196" fill="#fff">dbt orders</text>
+    <rect x="356" y="240" width="248" height="72" fill="#1d5f70"/>
+    <text x="380" y="284" fill="#fff">dbt full refresh</text>
+    <text x="356" y="352" font-size="17" font-weight="400" fill="#a9a49b">Cloud Run Jobs</text>
+
+    <rect x="664" y="64" width="248" height="160" fill="#dedad3"/>
+    <text x="688" y="112" fill="#0a0a0a">BigQuery</text>
+    <text x="688" y="146" font-size="17" font-weight="400" fill="#4d4943">モデルの出力先</text>
+
+    <rect x="664" y="240" width="248" height="72" fill="#1d1c1a"/>
+    <text x="688" y="284">GCS</text>
+
+    <rect x="356" y="424" width="248" height="72" fill="#1d1c1a"/>
+    <text x="380" y="468">Artifact Registry</text>
+    <rect x="664" y="424" width="248" height="72" fill="#1d1c1a"/>
+    <text x="688" y="468">Secret Manager</text>
+  </g>
+  <g stroke="#a9a49b" stroke-width="4" fill="none">
+    <path d="M296 124h60M296 124 326 188h30M326 188 326 276h30"/>
+    <path d="M172 184v48"/>
+    <path d="M604 100h60M604 188h60M604 276h60"/>
+    <path d="M480 424v-48"/>
+    <path d="M788 424v-112"/>
+  </g>
+  <text x="48" y="640" font-size="26" font-weight="500" fill="#dedad3">dagster-dbt-training</text>
+  <text x="48" y="676" font-size="18" fill="#a9a49b">Python 3.12 · dagster-dbt · dbt-bigquery · dbt-duckdb · uv</text>
+</svg>
